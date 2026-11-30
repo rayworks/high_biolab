@@ -87,6 +87,22 @@ renderers is provided. See the first few lines in `Makefile` for more info.
 2. `make wasm`
 3. copy `build/wasm/*` to your webserver
 
+### Android
+Needs the Android SDK with NDK 28.2 and CMake 3.22, JDK 17, and `make` plus a
+host C compiler (the asset converters are built and run on the host).
+
+1. apply the engine changes (touch input, Android asset loading, GLES3) to the
+   submodule: `git -C high_impact apply ../patches/high_impact-android-touch.patch`
+2. `cd android`
+3. `./gradlew installDebug` (or `assembleDebug` for just the APK in `app/build/outputs/apk/debug/`)
+4. start "Biolab Disaster" on the device; logs: `adb logcat -s biolab`
+
+The patch is also needed for the desktop builds on this branch, because the
+touch controls use the engine's new touch API.
+
+The game runs through the Sokol platform as a `NativeActivity`. On-screen
+controls live in `src/touch_controls.c`.
+
 
 ## License
 

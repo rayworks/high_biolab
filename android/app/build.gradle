@@ -1,0 +1,78 @@
+plugins {
+    id "com.android.application"
+}
+
+// The repository root, where the Makefile, src/ and assets/ live
+def gameRoot = rootProject.projectDir.parentFile
+def gameAssetsDir = layout.buildDirectory.dir("gameAssets")
+
+android {
+    namespace "com.rayworks.biolab"
+    compileSdk 35
+    ndkVersion "28.2.13676358"
+
+    defaultConfig {
+        applicationId "com.rayworks.biolab"
+        // sokol_audio uses AAudio, which needs Android 8.0
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
+        externalNativeBuild {
+            cmake {
+                arguments "-DGAME_ROOT=${gameRoot}"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so that `assembleRelease` gives an
+            // installable APK. Replace this before publishing anywhere.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            // The game loads "assets/...", so the converted assets are packaged
+            // as assets/assets/... inside the APK.
+            assets.srcDirs += gameAssetsDir
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Convert PNG -> QOI and WAV -> QOA with the tools from the main Makefile
+tasks.register("convertGameAssets", Exec) {
+    workingDir gameRoot
+    commandLine "make", "assets"
+}
+
+// ...and copy the result to where the APK packaging picks it up
+tasks.register("syncGameAssets", Sync) {
+    dependsOn "convertGameAssets"
+    from new File(gameRoot, "build/assets")
+    into gameAssetsDir.map { it.dir("assets") }
+    exclude "**/.DS_Store"
+}
+
+tasks.named("preBuild") {
+    dependsOn "syncGameAssets"
+}

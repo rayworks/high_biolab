@@ -24,7 +24,12 @@
 #define RENDER_WIDTH 240
 #define RENDER_HEIGHT 160
 #define RENDER_RESIZE_MODE RENDER_RESIZE_WIDTH
-#define RENDER_SCALE_MODE RENDER_SCALE_DISCRETE
+#if defined(__ANDROID__)
+	// Fill the whole screen height on phones instead of leaving a black bar
+	#define RENDER_SCALE_MODE RENDER_SCALE_EXACT
+#else
+	#define RENDER_SCALE_MODE RENDER_SCALE_DISCRETE
+#endif
 
 #define ENTITIES_MAX 1024
 #define ENTITY_MAX_SIZE 64
