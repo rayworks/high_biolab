@@ -42,6 +42,7 @@ static void cleanup(void) {
 }
 
 static void update(void) {
+	touch_controls_update(false);
 	scene_base_update();
 
 	camera_update(&camera);
@@ -49,6 +50,7 @@ static void update(void) {
 
 static void draw(void) {
 	scene_base_draw();
+	touch_controls_draw();
 	
 	// Draw some debug info...
 	// font_draw(g.font, vec2(2,2), 

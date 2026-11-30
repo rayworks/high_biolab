@@ -45,6 +45,12 @@ void game_set_level_path(char *path);
 void game_set_checkpoint(entity_ref_t checkpoint);
 void game_respawn(void);
 
+// On-screen controls for touch devices; see touch_controls.c. With tap_anywhere
+// the whole screen acts as the "shoot" button (for menus).
+bool touch_controls_active(void);
+void touch_controls_update(bool tap_anywhere);
+void touch_controls_draw(void);
+
 entity_t *game_spawn_particle(vec2_t pos, float vel, float vel_variance, float angle, float angle_variance, anim_def_t *sheet);
 
 #endif

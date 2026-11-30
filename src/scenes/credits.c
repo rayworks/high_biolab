@@ -26,6 +26,7 @@ static char *credits =
 	"github.com/phoboslab/high_impact\n";
 
 static void update(void) {
+	touch_controls_update(true);
 	scene_base_update();
 
 	if (input_pressed(A_SHOOT) || input_pressed(A_JUMP) || engine.time > 44) {

@@ -1,6 +1,7 @@
 #include "../main.h"
 
 static void update(void) {
+	touch_controls_update(true);
 	scene_base_update();
 	
 	if (input_pressed(A_SHOOT) || input_pressed(A_JUMP)) {
@@ -22,7 +23,7 @@ static void draw(void) {
 	font_draw(g.font, vec2( 98, 80), "Deaths:", FONT_ALIGN_RIGHT);
 	font_draw(g.font, vec2(104, 80), str_format("%d", g.death_count), FONT_ALIGN_LEFT);
 
-	font_draw(g.font, vec2(render_size().x/2, 140), "Press X or C to Proceed", FONT_ALIGN_CENTER);
+	font_draw(g.font, vec2(render_size().x/2, 140), touch_controls_active() ? "Tap to Proceed" : "Press X or C to Proceed", FONT_ALIGN_CENTER);
 }
 
 scene_t scene_stats = {

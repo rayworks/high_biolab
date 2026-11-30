@@ -16,6 +16,7 @@ static void init(void) {
 }
 
 static void update(void) {
+	touch_controls_update(true);
 	scene_base_update();
 	
 	if (engine.time > 0.5 && !intro_sound_played) {
@@ -42,7 +43,7 @@ static void draw(void) {
 	image_draw(img_player,   vec2(scale(clamp(d*d*-d, 0, 1), 0.5, 0, 240, 166), 56));
 	
 	if (d > 2 || (int)(d * 2) % 2 == 0) {
-		font_draw(g.font, vec2(120, 140), "Press X or C to Play", FONT_ALIGN_CENTER);
+		font_draw(g.font, vec2(120, 140), touch_controls_active() ? "Tap to Play" : "Press X or C to Play", FONT_ALIGN_CENTER);
 	}
 }
 

@@ -1,0 +1,278 @@
+diff --git a/src/input.c b/src/input.c
+index fb91128..5c3de64 100755
+--- a/src/input.c
++++ b/src/input.c
+@@ -159,6 +159,9 @@ static void *capture_user;
+ static int32_t mouse_x;
+ static int32_t mouse_y;
+ 
++static input_touch_t touches[INPUT_TOUCH_MAX];
++static bool touch_seen = false;
++
+ void input_init(void) {
+ 	input_unbind_all();
+ }
+@@ -205,6 +208,38 @@ void input_set_mouse_pos(int32_t x, int32_t y) {
+ 	mouse_y = y;
+ }
+ 
++void input_set_touch_state(uintptr_t id, bool down, float x, float y) {
++	touch_seen = true;
++	input_touch_t *slot = NULL;
++	for (int i = 0; i < INPUT_TOUCH_MAX; i++) {
++		if (touches[i].down && touches[i].id == id) {
++			slot = &touches[i];
++			break;
++		}
++		if (!touches[i].down && !slot) {
++			slot = &touches[i];
++		}
++	}
++	if (!slot || (!down && !(slot->down && slot->id == id))) {
++		return;
++	}
++	slot->down = down;
++	slot->id = id;
++	slot->pos = vec2(x, y);
++}
++
++void input_clear_touches(void) {
++	clear(touches);
++}
++
++const input_touch_t *input_touches(void) {
++	return touches;
++}
++
++bool input_touch_seen(void) {
++	return touch_seen;
++}
++
+ void input_capture(input_capture_callback_t cb, void *user) {
+ 	capture_callback = cb;
+ 	capture_user = user;
+diff --git a/src/input.h b/src/input.h
+index 5191e2a..bdc8634 100755
+--- a/src/input.h
++++ b/src/input.h
+@@ -208,6 +208,26 @@ bool input_released(uint8_t action);
+ // The current mouse position in real pixels
+ vec2_t input_mouse_pos(void);
+ 
++// Touch input. Each finger that is currently on the screen occupies one slot
++// in the array returned by input_touches(); slots with .down == false are 
++// unused. Positions are in real pixels, like input_mouse_pos().
++#if !defined(INPUT_TOUCH_MAX)
++	#define INPUT_TOUCH_MAX 8
++#endif
++
++typedef struct {
++	bool down;
++	uintptr_t id;
++	vec2_t pos;
++} input_touch_t;
++
++// Returns an array of INPUT_TOUCH_MAX touches
++const input_touch_t *input_touches(void);
++
++// Whether any touch input has been received since startup. Useful to decide
++// if on-screen controls should be shown.
++bool input_touch_seen(void);
++
+ // Set up a capture callback that will receive ALL key and button presses. For
+ // non-text input, ascii_char will be 0. Call input_capture(NULL, NULL) to 
+ // uninstall a callback.
+@@ -222,6 +242,8 @@ void input_cleanup(void);
+ void input_clear(void);
+ void input_set_button_state(button_t button, float state);
+ void input_set_mouse_pos(int32_t x, int32_t y);
++void input_set_touch_state(uintptr_t id, bool down, float x, float y);
++void input_clear_touches(void);
+ void input_textinput(int32_t ascii_char);
+ 
+ #endif
+diff --git a/src/platform_sokol.c b/src/platform_sokol.c
+index 3fea98d..a2524d9 100755
+--- a/src/platform_sokol.c
++++ b/src/platform_sokol.c
+@@ -6,7 +6,7 @@
+ #include "alloc.h"
+ 
+ #if defined(RENDER_GL)
+-	#ifdef __EMSCRIPTEN__
++	#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+ 		#define SOKOL_GLES3
+ 	#else
+ 		#define SOKOL_GLCORE
+@@ -21,6 +21,11 @@
+ #include "../libs/sokol_app.h"
+ #include "input.h"
+ 
++#if defined(__ANDROID__)
++	#include <android/native_activity.h>
++	#include <android/asset_manager.h>
++#endif
++
+ 
+ // FIXME: we should figure out the actual path where the executabe resides,
+ // instead of just assuming it's in the pwd
+@@ -164,6 +169,7 @@ static const uint8_t keyboard_map[] = {
+ 
+ 
+ static void (*audio_callback)(float *buffer, uint32_t len) = NULL;
++static bool is_suspended = false;
+ 
+ void platform_exit(void) {
+ 	sapp_quit();
+@@ -249,6 +255,32 @@ void platform_handle_event(const sapp_event* ev) {
+ 		input_set_mouse_pos(ev->mouse_x, ev->mouse_y);
+ 	}
+ 
++	// Touch
++	else if (
++		ev->type == SAPP_EVENTTYPE_TOUCHES_BEGAN ||
++		ev->type == SAPP_EVENTTYPE_TOUCHES_MOVED ||
++		ev->type == SAPP_EVENTTYPE_TOUCHES_ENDED
++	) {
++		for (int i = 0; i < ev->num_touches; i++) {
++			const sapp_touchpoint *t = &ev->touches[i];
++			bool down = !(ev->type == SAPP_EVENTTYPE_TOUCHES_ENDED && t->changed);
++			input_set_touch_state(t->identifier, down, t->pos_x, t->pos_y);
++		}
++	}
++	else if (ev->type == SAPP_EVENTTYPE_TOUCHES_CANCELLED) {
++		input_clear_touches();
++	}
++
++	// App moved to the background (mobile): stop mixing audio and drop all
++	// touches, as we won't get the TOUCHES_ENDED for them
++	else if (ev->type == SAPP_EVENTTYPE_SUSPENDED) {
++		is_suspended = true;
++		input_clear_touches();
++	}
++	else if (ev->type == SAPP_EVENTTYPE_RESUMED) {
++		is_suspended = false;
++	}
++
+ 	// Window Events
+ 	if (ev->type == SAPP_EVENTTYPE_RESIZED) {
+ 		engine_resize(vec2i(ev->window_width, ev->window_height));
+@@ -260,11 +292,11 @@ uint32_t platform_samplerate(void) {
+ }
+ 
+ void platform_audio_callback(float* buffer, int num_frames, int num_channels) {
+-	if (audio_callback) {
++	if (audio_callback && !is_suspended) {
+ 		audio_callback(buffer, num_frames * num_channels);
+ 	}
+ 	else {
+-		memset(buffer, 0, num_frames * sizeof(float));
++		memset(buffer, 0, num_frames * num_channels * sizeof(float));
+ 	}
+ }
+ 
+@@ -272,6 +304,60 @@ void platform_set_audio_mix_cb(void (*cb)(float *buffer, uint32_t len)) {
+ 	audio_callback = cb;
+ }
+ 
++#if defined(__ANDROID__)
++
++// On Android assets live inside the APK and have to be read through the
++// AAssetManager; userdata goes into the app's private data directory.
++
++uint8_t *platform_load_asset(const char *name, uint32_t *bytes_read) {
++	const ANativeActivity *activity = sapp_android_get_native_activity();
++	AAsset *asset = AAssetManager_open(activity->assetManager, name, AASSET_MODE_BUFFER);
++	if (!asset) {
++		return NULL;
++	}
++
++	int size = AAsset_getLength(asset);
++	if (size <= 0) {
++		AAsset_close(asset);
++		return NULL;
++	}
++
++	uint8_t *bytes = temp_alloc(size);
++	int read = AAsset_read(asset, bytes, size);
++	AAsset_close(asset);
++
++	if (read != size) {
++		*bytes_read = 0;
++		temp_free(bytes);
++		return NULL;
++	}
++
++	*bytes_read = size;
++	return bytes;
++}
++
++static char *platform_userdata_path(const char *name) {
++	static char path[512];
++	const ANativeActivity *activity = sapp_android_get_native_activity();
++	snprintf(path, sizeof(path), "%s/%s", activity->internalDataPath, name);
++	return path;
++}
++
++uint8_t *platform_load_userdata(const char *name, uint32_t *bytes_read) {
++	char *path = platform_userdata_path(name);
++	if (!file_exists(path)) {
++		*bytes_read = 0;
++		return NULL;
++	}
++	return file_load(path, bytes_read);
++}
++
++uint32_t platform_store_userdata(const char *name, void *bytes, int32_t len) {
++	return file_store(platform_userdata_path(name), bytes, len);
++}
++
++#else
++
+ uint8_t *platform_load_asset(const char *name, uint32_t *bytes_read) {
+ 	char *path = strcat(strcpy(temp_path, path_assets), name);
+ 	return file_load(path, bytes_read);
+@@ -291,6 +377,8 @@ uint32_t platform_store_userdata(const char *name, void *bytes, int32_t len) {
+ 	return file_store(path, bytes, len);
+ }
+ 
++#endif
++
+ void platform_cleanup(void) {
+ 	engine_cleanup();
+ 	sound_cleanup();
+@@ -320,6 +408,10 @@ sapp_desc sokol_main(int argc, char* argv[]) {
+ 		.window_title = WINDOW_TITLE,
+ 		.cleanup_cb = platform_cleanup,
+ 		.event_cb = platform_handle_event,
++		#if defined(__ANDROID__)
++			// Render at the native resolution instead of half size
++			.high_dpi = true,
++		#endif
+ 		.win32_console_attach = true
+ 	};
+ }
+diff --git a/src/render_gl.c b/src/render_gl.c
+index 5ade634..09aa2b1 100755
+--- a/src/render_gl.c
++++ b/src/render_gl.c
+@@ -29,8 +29,8 @@
+ // -----------------------------------------------------------------------------
+ // Load OpenGL. This needs to be done differently, depending on the OS.
+ 
+-#if defined(__EMSCRIPTEN__)
+-	// Emscripten: no loader needed
++#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
++	// Emscripten, Android: no loader needed
+ 	#include <GLES3/gl3.h>
+ #elif defined(__APPLE__) && defined(__MACH__)
+ 	// macOS: no loader needed
+@@ -102,7 +102,7 @@ static GLuint create_program(const char *vs_source, const char *fs_source) {
+ // makes the respective gl version happy.
+ 
+ #if !defined(RENDER_GLSL_VERSION)
+-	#if defined(__EMSCRIPTEN__) || defined(USE_GLES2)
++	#if defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(USE_GLES2)
+ 		#define RENDER_SHADER_PREAMBLE_VS \
+ 			"precision highp float;\n" \
+ 			"#define IN attribute\n" \
