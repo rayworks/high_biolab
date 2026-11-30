@@ -16,6 +16,7 @@ void main_init(void) {
 	input_bind(INPUT_KEY_LEFT, A_LEFT);
 	input_bind(INPUT_KEY_RIGHT, A_RIGHT);
 	input_bind(INPUT_KEY_X, A_JUMP);
+    input_bind(INPUT_KEY_SPACE, A_JUMP);
 	input_bind(INPUT_KEY_C, A_SHOOT);
 
 
