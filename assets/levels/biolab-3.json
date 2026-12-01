@@ -6,6 +6,15 @@
 			"y": 208
 		},
 		{
+			"type": "level_change",
+			"x": 1920,
+			"y": 128,
+			"settings": {
+				"name": "nextLevel",
+				"level": "assets/levels/biolab-4.json"
+			}
+		},
+		{
 			"type": "end_hub",
 			"x": 1916,
 			"y": 152,
@@ -447,12 +456,7 @@
 			"settings": {
 				"name": "end",
 				"target": {
-					"1": "endHub",
-					"2": "stage2",
-					"3": "endDelay2",
-					"4": "endDelay3",
-					"5": "stage3",
-					"6": "stage4"
+					"1": "nextLevel"
 				},
 				"size": {
 					"x": 16,
