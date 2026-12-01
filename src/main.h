@@ -11,12 +11,23 @@ typedef enum {
 	A_LEFT,
 	A_RIGHT,
 	A_JUMP,
-	A_SHOOT
+	A_SHOOT,
+	A_PAUSE,
+	A_UP,
+	A_DOWN,
+	A_OK
 } action_t;
 
 
 // -----------------------------------------------------------------------------
 // Global data
+
+typedef enum {
+	CONTROLS_BUTTONS,
+	CONTROLS_ROUND_PAD,
+	CONTROLS_CLASSIC,
+	CONTROLS_STYLE_COUNT
+} controls_style_t;
 
 typedef struct {
 	font_t *font;
@@ -28,6 +39,10 @@ typedef struct {
 	int tubes_collected;
 	int tubes_total;
 	float level_time;
+
+	// Settings; see pause_menu.c
+	int controls_style;
+	bool music_on;
 } global_t;
 
 extern global_t g;
@@ -50,6 +65,16 @@ void game_respawn(void);
 bool touch_controls_active(void);
 void touch_controls_update(bool tap_anywhere);
 void touch_controls_draw(void);
+void touch_controls_release(void);
+vec2_t touch_controls_to_logical(vec2_t px);
+
+// Settings and the pause menu of the game scene; see pause_menu.c.
+// pause_menu_update() returns true while the game is paused.
+void settings_load(void);
+void settings_apply_music(void);
+void pause_menu_reset(void);
+bool pause_menu_update(void);
+void pause_menu_draw(void);
 
 entity_t *game_spawn_particle(vec2_t pos, float vel, float vel_variance, float angle, float angle_variance, anim_def_t *sheet);
 
