@@ -101,7 +101,8 @@ The patch is also needed for the desktop builds on this branch, because the
 touch controls use the engine's new touch API.
 
 The game runs through the Sokol platform as a `NativeActivity`. On-screen
-controls live in `src/touch_controls.c`.
+controls live in `src/touch_controls.c`; the pause menu (pause button, ESC or
+P) switches between three control layouts and turns the music on or off.
 
 
 ## License
