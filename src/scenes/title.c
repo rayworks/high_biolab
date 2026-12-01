@@ -27,7 +27,7 @@ static void update(void) {
 	if (input_pressed(A_SHOOT) || input_pressed(A_JUMP)) {
 		sound_set_time(g.music, 0);
 		sound_set_volume(g.music, 1.0);
-		sound_unpause(g.music);
+		settings_apply_music();
 
 		game_set_level_path("assets/levels/biolab-1.json");
 		engine_set_scene(&scene_game);

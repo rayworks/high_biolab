@@ -19,7 +19,18 @@ void main_init(void) {
     input_bind(INPUT_KEY_SPACE, A_JUMP);
 	input_bind(INPUT_KEY_C, A_SHOOT);
 
+	// Pause menu
+	input_bind(INPUT_KEY_ESCAPE, A_PAUSE);
+	input_bind(INPUT_KEY_P, A_PAUSE);
+	input_bind(INPUT_GAMEPAD_START, A_PAUSE);
+	input_bind(INPUT_KEY_UP, A_UP);
+	input_bind(INPUT_KEY_DOWN, A_DOWN);
+	input_bind(INPUT_GAMEPAD_DPAD_UP, A_UP);
+	input_bind(INPUT_GAMEPAD_DPAD_DOWN, A_DOWN);
+	input_bind(INPUT_KEY_RETURN, A_OK);
 
+
+	settings_load();
 	g.noise = noise(8);
 	g.player = entity_ref_none();
 	g.font = font("assets/font_04b03.qoi", "assets/font_04b03.json");

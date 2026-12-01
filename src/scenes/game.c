@@ -7,6 +7,7 @@ static char level_path[64] = {0};
 static camera_t camera;
 
 static void init(void) {
+	pause_menu_reset();
 	engine_load_level(level_path);
 	engine.gravity = 240;
 
@@ -38,10 +39,14 @@ static void init(void) {
 }
 
 static void cleanup(void) {
+	pause_menu_reset();
 	g.level_time = engine.time;
 }
 
 static void update(void) {
+	if (pause_menu_update()) {
+		return;
+	}
 	touch_controls_update(false);
 	scene_base_update();
 
@@ -50,7 +55,7 @@ static void update(void) {
 
 static void draw(void) {
 	scene_base_draw();
-	touch_controls_draw();
+	pause_menu_draw();
 	
 	// Draw some debug info...
 	// font_draw(g.font, vec2(2,2), 
