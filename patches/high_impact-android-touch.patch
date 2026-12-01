@@ -52,7 +52,7 @@ index fb91128..5c3de64 100755
  	capture_callback = cb;
  	capture_user = user;
 diff --git a/src/input.h b/src/input.h
-index 5191e2a..bdc8634 100755
+index 90bac27..d9d515f 100755
 --- a/src/input.h
 +++ b/src/input.h
 @@ -208,6 +208,26 @@ bool input_released(uint8_t action);
@@ -92,7 +92,7 @@ index 5191e2a..bdc8634 100755
  
  #endif
 diff --git a/src/platform_sokol.c b/src/platform_sokol.c
-index 3fea98d..a2524d9 100755
+index 4917f8f..504cd98 100755
 --- a/src/platform_sokol.c
 +++ b/src/platform_sokol.c
 @@ -6,7 +6,7 @@
@@ -104,7 +104,7 @@ index 3fea98d..a2524d9 100755
  		#define SOKOL_GLES3
  	#else
  		#define SOKOL_GLCORE
-@@ -21,6 +21,11 @@
+@@ -23,6 +23,11 @@
  #include "../libs/sokol_app.h"
  #include "input.h"
  
@@ -113,10 +113,10 @@ index 3fea98d..a2524d9 100755
 +	#include <android/asset_manager.h>
 +#endif
 +
+ #define QOP_IMPLEMENTATION
+ #include "../libs/qop.h"
  
- // FIXME: we should figure out the actual path where the executabe resides,
- // instead of just assuming it's in the pwd
-@@ -164,6 +169,7 @@ static const uint8_t keyboard_map[] = {
+@@ -158,6 +163,7 @@ static const uint8_t keyboard_map[] = {
  
  
  static void (*audio_callback)(float *buffer, uint32_t len) = NULL;
@@ -124,7 +124,7 @@ index 3fea98d..a2524d9 100755
  
  void platform_exit(void) {
  	sapp_quit();
-@@ -249,6 +255,32 @@ void platform_handle_event(const sapp_event* ev) {
+@@ -243,6 +249,32 @@ void platform_handle_event(const sapp_event* ev) {
  		input_set_mouse_pos(ev->mouse_x, ev->mouse_y);
  	}
  
@@ -157,7 +157,7 @@ index 3fea98d..a2524d9 100755
  	// Window Events
  	if (ev->type == SAPP_EVENTTYPE_RESIZED) {
  		engine_resize(vec2i(ev->window_width, ev->window_height));
-@@ -260,11 +292,11 @@ uint32_t platform_samplerate(void) {
+@@ -254,11 +286,11 @@ uint32_t platform_samplerate(void) {
  }
  
  void platform_audio_callback(float* buffer, int num_frames, int num_channels) {
@@ -171,7 +171,7 @@ index 3fea98d..a2524d9 100755
  	}
  }
  
-@@ -272,6 +304,60 @@ void platform_set_audio_mix_cb(void (*cb)(float *buffer, uint32_t len)) {
+@@ -266,6 +298,60 @@ void platform_set_audio_mix_cb(void (*cb)(float *buffer, uint32_t len)) {
  	audio_callback = cb;
  }
  
@@ -230,9 +230,9 @@ index 3fea98d..a2524d9 100755
 +#else
 +
  uint8_t *platform_load_asset(const char *name, uint32_t *bytes_read) {
- 	char *path = strcat(strcpy(temp_path, path_assets), name);
- 	return file_load(path, bytes_read);
-@@ -291,6 +377,8 @@ uint32_t platform_store_userdata(const char *name, void *bytes, int32_t len) {
+ 	// Try to load from the QOP archive first
+ 	if (qop.index_len) {
+@@ -295,6 +381,8 @@ uint32_t platform_store_userdata(const char *name, void *bytes, int32_t len) {
  	return file_store(path, bytes, len);
  }
  
@@ -241,7 +241,7 @@ index 3fea98d..a2524d9 100755
  void platform_cleanup(void) {
  	engine_cleanup();
  	sound_cleanup();
-@@ -320,6 +408,10 @@ sapp_desc sokol_main(int argc, char* argv[]) {
+@@ -364,6 +452,10 @@ sapp_desc sokol_main(int argc, char* argv[]) {
  		.window_title = WINDOW_TITLE,
  		.cleanup_cb = platform_cleanup,
  		.event_cb = platform_handle_event,
